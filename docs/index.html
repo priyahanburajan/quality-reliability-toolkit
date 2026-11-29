@@ -49,7 +49,7 @@
 <header>
   <div class="wrap">
     <h1>Quality &amp; Reliability Calculator</h1>
-    <p>Acceptance sampling · truncated life-test plans · reliability. Free to use; nothing to install.</p>
+    <p>Acceptance sampling · truncated life-test plans for 27 lifetime distributions · reliability. Free to use; nothing to install.</p>
     <nav>
       <button data-tab="sampling" class="active">Sampling plans</button>
       <button data-tab="life">Life-test plans</button>
@@ -98,8 +98,9 @@
         <label>Lifetime distribution</label><select id="l-dist"></select>
         <div class="row2">
           <div><label id="l-shape-label">Shape</label><input id="l-shape" type="number" step="0.1" value="2"></div>
-          <div><label>Quality parameter</label><select id="l-quality"><option value="mean">Mean life</option><option value="median">Median life</option></select></div>
+          <div><label id="l-shape2-label">Second shape</label><input id="l-shape2" type="number" step="0.1" value="1.5"></div>
         </div>
+        <label>Quality parameter</label><select id="l-quality"><option value="mean">Mean life</option><option value="median">Median life</option></select>
         <div class="row2">
           <div><label>Consumer's confidence P*</label><input id="l-conf" type="number" step="0.01" value="0.95"></div>
           <div><label>Acceptance no. c</label><input id="l-c" type="number" value="2"></div>
@@ -129,6 +130,7 @@
           <div><label>Scale (θ or η)</label><input id="r-scale" type="number" value="1000"></div>
           <div><label id="r-shape-label">Shape</label><input id="r-shape" type="number" step="0.1" value="1.5"></div>
         </div>
+        <label id="r-shape2-label">Second shape</label><input id="r-shape2" type="number" step="0.1" value="1.5">
         <label>Mission time t</label><input id="r-t" type="number" value="500">
         <h3>System of components</h3>
         <label>Component reliabilities (comma separated)</label><input id="r-list" value="0.9, 0.8, 0.95">
@@ -192,20 +194,26 @@ function chart(svg, series, { xLabel, yLabel, xMax, yMax = 1, marks = [] }) {
 }
 
 // ---------- distribution selects
-function fillDists(sel, labelId, shapeId) {
+function fillDists(sel, prefix) {
   for (const [k, d] of Object.entries(QR.DISTS)) sel.add(new Option(d.label, k));
   sel.value = "weibull";
   const sync = () => {
     const d = QR.DISTS[sel.value];
-    $(shapeId).disabled = !d.shape;
-    $(labelId).textContent = d.shape ? `Shape (${d.shape})` : "Shape (not used)";
+    [[1, "l"], [2, "2"]].forEach(([i]) => {
+      const id = `${prefix}-shape${i === 1 ? "" : "2"}`, name = d.shapes[i - 1];
+      $(id).disabled = !name;
+      $(id + "-label").textContent = name ? `${i === 1 ? "Shape" : "Second shape"} (${name})` : `${i === 1 ? "Shape" : "Second shape"} (not used)`;
+    });
   };
   sel.addEventListener("change", sync);
   sync();
 }
-fillDists($("l-dist"), "l-shape-label", "l-shape");
-fillDists($("r-dist"), "r-shape-label", "r-shape");
-const shapeOf = (distId, shapeId) => (QR.DISTS[$(distId).value].shape ? num(shapeId) : null);
+fillDists($("l-dist"), "l");
+fillDists($("r-dist"), "r");
+const shapeOf = (distId, prefix) => {
+  const n = QR.DISTS[$(distId).value].shapes.length;
+  return [num(`${prefix}-shape`), num(`${prefix}-shape2`)].slice(0, n);
+};
 
 // ---------- sampling
 function updateSampling() {
@@ -235,7 +243,7 @@ const RATIOS = [0.628, 0.942, 1.257, 1.571, 2.356, 3.141, 3.927, 4.712];
 function updateLife() {
   $("l-err").textContent = "";
   try {
-    const dist = $("l-dist").value, shape = shapeOf("l-dist", "l-shape"), quality = $("l-quality").value;
+    const dist = $("l-dist").value, shape = shapeOf("l-dist", "l"), quality = $("l-quality").value;
     const conf = num("l-conf"), c = parseInt($("l-c").value), a = num("l-a"), risk = num("l-risk");
     if (!(conf > 0 && conf < 1)) throw new Error("P* must be between 0 and 1");
     const n = QR.minSampleSize(c, a, conf, dist, shape, quality);
@@ -263,7 +271,7 @@ function updateLife() {
 function updateRel() {
   $("r-err").textContent = "";
   try {
-    const dist = $("r-dist").value, shape = shapeOf("r-dist", "r-shape"), scale = num("r-scale"), t = num("r-t");
+    const dist = $("r-dist").value, shape = shapeOf("r-dist", "r"), scale = num("r-scale"), t = num("r-t");
     if (!(scale > 0)) throw new Error("Scale must be positive");
     const m = QR.mttf(dist, scale, shape);
     $("r-stats").innerHTML = stat("Reliability R(t)", fmt(QR.reliability(t, dist, scale, shape))) +

@@ -10,24 +10,24 @@ from scipy import stats
 from qrtoolkit.lifetests import unit_distribution
 
 
-def lifetime(dist: str = "exponential", scale: float = 1.0, shape: float | None = None):
+def lifetime(dist: str = "exponential", scale: float = 1.0, shape=None):
     """Frozen scipy lifetime distribution with the given scale (e.g. θ or Weibull η)."""
     g = unit_distribution(dist, shape)
     return g.dist(*g.args, **{**g.kwds, "scale": scale})
 
 
-def reliability(t, dist: str = "exponential", scale: float = 1.0, shape: float | None = None):
+def reliability(t, dist: str = "exponential", scale: float = 1.0, shape=None):
     """R(t) = P(T > t)."""
     return lifetime(dist, scale, shape).sf(t)
 
 
-def hazard(t, dist: str = "exponential", scale: float = 1.0, shape: float | None = None):
+def hazard(t, dist: str = "exponential", scale: float = 1.0, shape=None):
     """h(t) = f(t) / R(t)."""
     d = lifetime(dist, scale, shape)
     return d.pdf(t) / d.sf(t)
 
 
-def mttf(dist: str = "exponential", scale: float = 1.0, shape: float | None = None) -> float:
+def mttf(dist: str = "exponential", scale: float = 1.0, shape=None) -> float:
     return float(lifetime(dist, scale, shape).mean())
 
 

@@ -14,11 +14,15 @@ import qrtoolkit as q
 JS = Path(__file__).resolve().parents[1] / "docs" / "qrcalc.js"
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
 
-LIFE_CASES = [("exponential", None, "mean"), ("weibull", 2.0, "mean"), ("rayleigh", None, "mean"),
-              ("gamma", 2.0, "mean"), ("gamma", 0.5, "median"), ("lognormal", 0.5, "median"),
-              ("loglogistic", 2.0, "median"), ("loglogistic", 3.0, "mean"),
-              ("birnbaum-saunders", 0.5, "mean"), ("generalized-exponential", 2.0, "mean"),
-              ("generalized-exponential", 0.5, "median")]
+from qrtoolkit.lifetests import DISTRIBUTIONS  # noqa: E402
+
+SHAPES = {"weibull": 2, "gamma": 2, "lognormal": 0.5, "loglogistic": 3, "birnbaum-saunders": 0.5,
+          "generalized-exponential": 2, "inverse-weibull": 3, "lomax": 3, "burr-xii": (2, 3),
+          "generalized-rayleigh": 1.5, "exponentiated-weibull": (2, 1.5), "exponentiated-loglogistic": (3, 2),
+          "mo-exponential": 2, "mo-lomax": (3, 0.5), "mo-birnbaum-saunders": (0.5, 2), "lindley": 1.5,
+          "power-lindley": (1.5, 1.2), "x-gamma": 1.5, "gompertz": 0.5, "nadarajah-haghighi": 0.8,
+          "chen": (0.7, 0.5), "exponentiated-half-logistic": 2, "inverse-gaussian": 2}
+LIFE_CASES = [(d, SHAPES.get(d), qual) for d in DISTRIBUTIONS for qual in ("mean", "median")]
 
 
 def run_js(expr: str):
@@ -38,9 +42,9 @@ def test_plan_design_and_aoql():
     assert js[3] == pytest.approx(q.ati(110, 3, 0.02, 5000), rel=1e-9)
 
 
-@pytest.mark.parametrize("dist,shape,quality", LIFE_CASES)
+@pytest.mark.parametrize("dist,shape,quality", LIFE_CASES, ids=[f"{d}-{q}" for d, _, q in LIFE_CASES])
 def test_life_tests_match(dist, shape, quality):
-    s = "null" if shape is None else shape
+    s = "null" if shape is None else json.dumps(list(shape) if isinstance(shape, tuple) else shape)
     js = run_js(f"[1.257, 0.628, 2.356].map(a => QR.failureProb(a, 1.5, '{dist}', {s}, '{quality}'))"
                 f".concat([0,2,5].map(c => QR.minSampleSize(c, 0.942, 0.95, '{dist}', {s}, '{quality}')))"
                 f".concat([QR.minRatio(10, 2, 0.942, 0.05, '{dist}', {s}, '{quality}')])")

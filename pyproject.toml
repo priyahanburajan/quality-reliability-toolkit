@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qrtoolkit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Acceptance sampling, truncated life-test plans and reliability tools"
 readme = "README.md"
 license = {text = "MIT"}
