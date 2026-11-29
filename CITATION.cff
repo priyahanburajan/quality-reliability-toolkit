@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Quality & Reliability Toolkit (qrtoolkit)"
+version: 0.1.0
+date-released: 2026-11-29
+license: MIT
+repository-code: "https://github.com/priyahanburajan/quality-reliability-toolkit"
+url: "https://priyahanburajan.github.io/quality-reliability-toolkit/"
+authors:
+  - family-names: Anburajan
+    given-names: Priyah
+    orcid: "https://orcid.org/0000-0002-2797-5321"
+keywords:
+  - acceptance sampling
+  - truncated life test
+  - reliability
+  - quality control

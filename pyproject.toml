@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qrtoolkit"
+version = "0.1.0"
+description = "Acceptance sampling, truncated life-test plans and reliability tools"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Dr. Priyah Anburajan"}]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "scipy>=1.11"]
+keywords = ["acceptance sampling", "quality control", "reliability", "life testing", "OC curve"]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.8"]
+dev = ["pytest>=8.0", "matplotlib>=3.8"]
+
+[tool.setuptools]
+packages = ["qrtoolkit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

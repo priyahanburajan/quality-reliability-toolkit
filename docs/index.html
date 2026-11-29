@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quality &amp; Reliability Calculator — Dr. Priyah Anburajan</title>
+<meta name="description" content="Free calculators for acceptance sampling plans, OC curves, AOQL, truncated life-test sampling plans and reliability.">
+<style>
+  :root { --ink:#1d2330; --muted:#5d6676; --line:#dfe3ea; --bg:#f7f8fa; --card:#fff; --accent:#1f5fae; --accent2:#c2410c; --ok:#15803d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#14213d; color:#fff; padding:28px 20px 22px; }
+  header .wrap, main, footer { max-width:1040px; margin:0 auto; }
+  header h1 { margin:0 0 4px; font-size:1.6rem; letter-spacing:-.01em; }
+  header p { margin:0; color:#c9d3e6; }
+  nav { display:flex; gap:6px; margin-top:18px; flex-wrap:wrap; }
+  nav button { background:transparent; color:#c9d3e6; border:1px solid #3a4a6b; border-radius:999px; padding:7px 16px; font:inherit; cursor:pointer; }
+  nav button.active { background:#fff; color:#14213d; border-color:#fff; font-weight:600; }
+  main { padding:22px 20px 10px; }
+  section { display:none; }
+  section.active { display:block; }
+  .grid { display:grid; grid-template-columns: 320px 1fr; gap:18px; align-items:start; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .card h2 { font-size:1.05rem; margin:0 0 12px; }
+  .card h3 { font-size:.95rem; margin:18px 0 8px; }
+  label { display:block; font-size:.82rem; color:var(--muted); margin:10px 0 3px; }
+  input, select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  input:focus, select:focus { outline:2px solid #bcd3f2; border-color:var(--accent); }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:14px; }
+  .stat { border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .stat .k { font-size:.78rem; color:var(--muted); }
+  .stat .v { font-size:1.35rem; font-weight:650; font-variant-numeric:tabular-nums; }
+  .err { color:#b91c1c; font-size:.9rem; min-height:1.2em; }
+  .note { color:var(--muted); font-size:.85rem; }
+  svg { width:100%; height:auto; display:block; }
+  table { border-collapse:collapse; width:100%; font-size:.85rem; font-variant-numeric:tabular-nums; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:right; }
+  th { color:var(--muted); font-weight:600; }
+  td.hl { background:#e8f0fb; font-weight:700; color:var(--accent); }
+  .scroll { overflow-x:auto; }
+  footer { padding:18px 20px 40px; color:var(--muted); font-size:.85rem; }
+  footer a { color:var(--accent); }
+  code { background:#eef1f5; padding:1px 5px; border-radius:4px; font-size:.88em; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Quality &amp; Reliability Calculator</h1>
+    <p>Acceptance sampling · truncated life-test plans · reliability. Free to use; nothing to install.</p>
+    <nav>
+      <button data-tab="sampling" class="active">Sampling plans</button>
+      <button data-tab="life">Life-test plans</button>
+      <button data-tab="rel">Reliability</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ======================= SAMPLING ======================= -->
+  <section id="sampling" class="active">
+    <div class="grid">
+      <div class="card">
+        <h2>Design a single sampling plan</h2>
+        <div class="row2">
+          <div><label>AQL (p₁)</label><input id="s-aql" type="number" step="0.001" value="0.01"></div>
+          <div><label>Producer's risk α</label><input id="s-alpha" type="number" step="0.01" value="0.05"></div>
+          <div><label>LTPD (p₂)</label><input id="s-ltpd" type="number" step="0.001" value="0.06"></div>
+          <div><label>Consumer's risk β</label><input id="s-beta" type="number" step="0.01" value="0.10"></div>
+        </div>
+        <label>Model</label>
+        <select id="s-model"><option value="binomial">Binomial (large lots)</option><option value="poisson">Poisson approximation</option></select>
+        <label>Lot size N (for AOQ, AOQL, ATI)</label><input id="s-N" type="number" value="5000">
+        <h3>…or check your own plan</h3>
+        <div class="row2">
+          <div><label>Sample size n</label><input id="s-n" type="number" placeholder="from design"></div>
+          <div><label>Acceptance no. c</label><input id="s-c" type="number" placeholder="from design"></div>
+        </div>
+        <p class="note">Leave n and c empty to use the designed plan.</p>
+        <div class="err" id="s-err"></div>
+      </div>
+      <div class="card">
+        <div class="stats" id="s-stats"></div>
+        <svg id="s-chart" viewBox="0 0 640 360" role="img" aria-label="OC curve"></svg>
+        <p class="note">Accept the lot when the sample of <i>n</i> items has at most <i>c</i> defectives.
+          Pa = Σ<sub>k≤c</sub> C(n,k) p<sup>k</sup>(1−p)<sup>n−k</sup>. AOQ = Pa·p·(N−n)/N; AOQL = max AOQ; ATI = n + (1−Pa)(N−n).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= LIFE TESTS ======================= -->
+  <section id="life">
+    <div class="grid">
+      <div class="card">
+        <h2>Truncated life-test plan</h2>
+        <label>Lifetime distribution</label><select id="l-dist"></select>
+        <div class="row2">
+          <div><label id="l-shape-label">Shape</label><input id="l-shape" type="number" step="0.1" value="2"></div>
+          <div><label>Quality parameter</label><select id="l-quality"><option value="mean">Mean life</option><option value="median">Median life</option></select></div>
+        </div>
+        <div class="row2">
+          <div><label>Consumer's confidence P*</label><input id="l-conf" type="number" step="0.01" value="0.95"></div>
+          <div><label>Acceptance no. c</label><input id="l-c" type="number" value="2"></div>
+          <div><label>Test ratio a = t/θ₀</label><input id="l-a" type="number" step="0.001" value="0.942"></div>
+          <div><label>Producer's risk</label><input id="l-risk" type="number" step="0.01" value="0.05"></div>
+        </div>
+        <div class="err" id="l-err"></div>
+        <p class="note">Test <i>n</i> items for time t = a·θ₀ and accept the lot if at most <i>c</i> fail. <i>n</i> is the smallest size with
+          P(accept | θ = θ₀) ≤ 1 − P* (Gupta &amp; Groll, 1961).</p>
+      </div>
+      <div class="card">
+        <div class="stats" id="l-stats"></div>
+        <svg id="l-chart" viewBox="0 0 640 320" role="img" aria-label="Life test OC curve"></svg>
+        <h3>Minimum sample sizes for P* = <span id="l-conf-echo"></span></h3>
+        <div class="scroll"><table id="l-table"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= RELIABILITY ======================= -->
+  <section id="rel">
+    <div class="grid">
+      <div class="card">
+        <h2>Component reliability</h2>
+        <label>Lifetime distribution</label><select id="r-dist"></select>
+        <div class="row2">
+          <div><label>Scale (θ or η)</label><input id="r-scale" type="number" value="1000"></div>
+          <div><label id="r-shape-label">Shape</label><input id="r-shape" type="number" step="0.1" value="1.5"></div>
+        </div>
+        <label>Mission time t</label><input id="r-t" type="number" value="500">
+        <h3>System of components</h3>
+        <label>Component reliabilities (comma separated)</label><input id="r-list" value="0.9, 0.8, 0.95">
+        <label>At least k must work (k-out-of-n)</label><input id="r-k" type="number" value="2">
+        <div class="err" id="r-err"></div>
+      </div>
+      <div class="card">
+        <div class="stats" id="r-stats"></div>
+        <svg id="r-chart" viewBox="0 0 640 320" role="img" aria-label="Reliability curve"></svg>
+        <div class="stats" id="r-sys" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Built by <b>Dr. Priyah Anburajan</b>, Ph.D. in Mathematics (acceptance sampling &amp; reliability) ·
+  <a href="https://orcid.org/0000-0002-2797-5321">ORCID</a> ·
+  <a href="https://github.com/priyahanburajan/quality-reliability-toolkit">Source code &amp; Python package</a>.
+  Every result is cross-checked against the Python package <code>qrtoolkit</code>. MIT licence.
+</footer>
+
+<script src="qrcalc.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const num = (id) => parseFloat($(id).value);
+const fmt = (x, d = 4) => (isFinite(x) ? Number(x).toFixed(d) : "—");
+const stat = (k, v) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+
+// ---------- tabs
+document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("active", x === b));
+  document.querySelectorAll("section").forEach((s) => s.classList.toggle("active", s.id === b.dataset.tab));
+}));
+
+// ---------- tiny SVG line chart
+function chart(svg, series, { xLabel, yLabel, xMax, yMax = 1, marks = [] }) {
+  const W = +svg.viewBox.baseVal.width, H = +svg.viewBox.baseVal.height;
+  const L = 58, R = 16, T = 14, B = 44, w = W - L - R, h = H - T - B;
+  const X = (x) => L + (x / xMax) * w, Y = (y) => T + h - (y / yMax) * h;
+  let s = "";
+  for (let i = 0; i <= 5; i++) {
+    const yv = (yMax * i) / 5, xv = (xMax * i) / 5;
+    s += `<line x1="${L}" x2="${L + w}" y1="${Y(yv)}" y2="${Y(yv)}" stroke="#eef0f4"/>`;
+    s += `<text x="${L - 8}" y="${Y(yv) + 4}" font-size="11" text-anchor="end" fill="#5d6676">${+yv.toPrecision(3)}</text>`;
+    s += `<text x="${X(xv)}" y="${T + h + 18}" font-size="11" text-anchor="middle" fill="#5d6676">${+xv.toPrecision(3)}</text>`;
+  }
+  s += `<line x1="${L}" x2="${L + w}" y1="${T + h}" y2="${T + h}" stroke="#9aa3b2"/><line x1="${L}" x2="${L}" y1="${T}" y2="${T + h}" stroke="#9aa3b2"/>`;
+  s += `<text x="${L + w / 2}" y="${H - 6}" font-size="12" text-anchor="middle" fill="#1d2330">${xLabel}</text>`;
+  s += `<text transform="translate(14 ${T + h / 2}) rotate(-90)" font-size="12" text-anchor="middle" fill="#1d2330">${yLabel}</text>`;
+  for (const m of marks) {
+    s += `<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${T}" y2="${T + h}" stroke="${m.color}" stroke-dasharray="4 4"/>`;
+    s += `<text x="${X(m.x) + 4}" y="${T + 12}" font-size="11" fill="${m.color}">${m.label}</text>`;
+  }
+  for (const { pts, color } of series) {
+    const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${X(x).toFixed(1)},${Y(Math.min(y, yMax)).toFixed(1)}`).join("");
+    s += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.2"/>`;
+  }
+  svg.innerHTML = s;
+}
+
+// ---------- distribution selects
+function fillDists(sel, labelId, shapeId) {
+  for (const [k, d] of Object.entries(QR.DISTS)) sel.add(new Option(d.label, k));
+  sel.value = "weibull";
+  const sync = () => {
+    const d = QR.DISTS[sel.value];
+    $(shapeId).disabled = !d.shape;
+    $(labelId).textContent = d.shape ? `Shape (${d.shape})` : "Shape (not used)";
+  };
+  sel.addEventListener("change", sync);
+  sync();
+}
+fillDists($("l-dist"), "l-shape-label", "l-shape");
+fillDists($("r-dist"), "r-shape-label", "r-shape");
+const shapeOf = (distId, shapeId) => (QR.DISTS[$(distId).value].shape ? num(shapeId) : null);
+
+// ---------- sampling
+function updateSampling() {
+  $("s-err").textContent = "";
+  try {
+    const model = $("s-model").value, N = num("s-N");
+    const aql = num("s-aql"), alpha = num("s-alpha"), ltpd = num("s-ltpd"), beta = num("s-beta");
+    let n = parseInt($("s-n").value), c = parseInt($("s-c").value), designed = null;
+    if (!(n > 0) || !(c >= 0)) { designed = QR.designSinglePlan(aql, alpha, ltpd, beta, model); n = designed.n; c = designed.c; }
+    if (c >= n) throw new Error("c must be smaller than n");
+    const prod = 1 - QR.pa(n, c, aql, model), cons = QR.pa(n, c, ltpd, model);
+    const lim = N > n ? QR.aoql(n, c, N, model) : null;
+    $("s-stats").innerHTML = stat(designed ? "Designed plan" : "Your plan", `n=${n}, c=${c}`) +
+      stat("Producer's risk at AQL", `<span style="color:${prod <= alpha ? "var(--ok)" : "#b91c1c"}">${fmt(prod)}</span>`) +
+      stat("Consumer's risk at LTPD", `<span style="color:${cons <= beta ? "var(--ok)" : "#b91c1c"}">${fmt(cons)}</span>`) +
+      stat("AOQL", lim ? `${fmt(lim.aoql)} <span class="note">at p=${fmt(lim.p, 3)}</span>` : "—") +
+      stat("ATI at AQL", N > n ? fmt(QR.ati(n, c, aql, N, model), 1) : "—");
+    const xMax = Math.min(1, Math.max(ltpd * 2.2, 4 * (c + 1) / n));
+    const pts = Array.from({ length: 241 }, (_, i) => { const p = (xMax * i) / 240; return [p, QR.pa(n, c, p, model)]; });
+    chart($("s-chart"), [{ pts, color: "#1f5fae" }], { xLabel: "Lot fraction defective p", yLabel: "Probability of acceptance Pa", xMax,
+      marks: [{ x: aql, label: "AQL", color: "#15803d" }, { x: ltpd, label: "LTPD", color: "#c2410c" }] });
+  } catch (e) { $("s-err").textContent = e.message; }
+}
+
+// ---------- life tests
+const RATIOS = [0.628, 0.942, 1.257, 1.571, 2.356, 3.141, 3.927, 4.712];
+function updateLife() {
+  $("l-err").textContent = "";
+  try {
+    const dist = $("l-dist").value, shape = shapeOf("l-dist", "l-shape"), quality = $("l-quality").value;
+    const conf = num("l-conf"), c = parseInt($("l-c").value), a = num("l-a"), risk = num("l-risk");
+    if (!(conf > 0 && conf < 1)) throw new Error("P* must be between 0 and 1");
+    const n = QR.minSampleSize(c, a, conf, dist, shape, quality);
+    const p0 = QR.failureProb(a, 1, dist, shape, quality);
+    const r = QR.minRatio(n, c, a, risk, dist, shape, quality);
+    $("l-stats").innerHTML = stat("Minimum sample size n", n) + stat("Failure prob. at θ₀", fmt(p0)) +
+      stat(`Min θ/θ₀ for producer's risk ${risk}`, fmt(r, 3)) + stat("Test time", `${a} × θ₀`);
+    const xMax = Math.max(4, Math.ceil(r * 1.5));
+    const pts = Array.from({ length: 201 }, (_, i) => { const x = 0.05 + ((xMax - 0.05) * i) / 200; return [x, QR.ocLife(n, c, a, x, dist, shape, quality)]; });
+    chart($("l-chart"), [{ pts, color: "#1f5fae" }], { xLabel: "True quality ratio θ / θ₀", yLabel: "Probability of acceptance", xMax,
+      marks: [{ x: 1, label: "θ₀", color: "#c2410c" }, { x: r, label: `${1 - risk}`, color: "#15803d" }] });
+    $("l-conf-echo").textContent = conf;
+    let t = `<tr><th>c \\ a</th>${RATIOS.map((x) => `<th>${x}</th>`).join("")}</tr>`;
+    for (let cc = 0; cc <= 10; cc++) {
+      t += `<tr><th>${cc}</th>` + RATIOS.map((x) => {
+        const v = QR.minSampleSize(cc, x, conf, dist, shape, quality);
+        return `<td class="${cc === c && Math.abs(x - a) < 1e-9 ? "hl" : ""}">${v}</td>`;
+      }).join("") + "</tr>";
+    }
+    $("l-table").innerHTML = t;
+  } catch (e) { $("l-err").textContent = e.message; }
+}
+
+// ---------- reliability
+function updateRel() {
+  $("r-err").textContent = "";
+  try {
+    const dist = $("r-dist").value, shape = shapeOf("r-dist", "r-shape"), scale = num("r-scale"), t = num("r-t");
+    if (!(scale > 0)) throw new Error("Scale must be positive");
+    const m = QR.mttf(dist, scale, shape);
+    $("r-stats").innerHTML = stat("Reliability R(t)", fmt(QR.reliability(t, dist, scale, shape))) +
+      stat("Hazard rate h(t)", Number(QR.hazard(t, dist, scale, shape)).toPrecision(4)) + stat("MTTF", isFinite(m) ? m.toPrecision(5) : "∞");
+    const xMax = Math.max(t * 1.5, scale * 2.5);
+    const pts = Array.from({ length: 201 }, (_, i) => { const x = (xMax * i) / 200; return [x, QR.reliability(x, dist, scale, shape)]; });
+    chart($("r-chart"), [{ pts, color: "#1f5fae" }], { xLabel: "Time", yLabel: "Reliability R(t)", xMax, marks: [{ x: t, label: "t", color: "#c2410c" }] });
+    const rs = $("r-list").value.split(",").map((s) => parseFloat(s)).filter((x) => !isNaN(x));
+    if (rs.some((x) => x < 0 || x > 1)) throw new Error("Component reliabilities must be between 0 and 1");
+    const k = parseInt($("r-k").value);
+    $("r-sys").innerHTML = stat("Series", fmt(QR.kOutOfN(rs.length, rs))) + stat("Parallel", fmt(QR.kOutOfN(1, rs))) +
+      stat(`${k}-out-of-${rs.length}`, k >= 1 && k <= rs.length ? fmt(QR.kOutOfN(k, rs)) : "—");
+  } catch (e) { $("r-err").textContent = e.message; }
+}
+
+document.querySelectorAll("#sampling input, #sampling select").forEach((e) => e.addEventListener("input", updateSampling));
+document.querySelectorAll("#life input, #life select").forEach((e) => e.addEventListener("input", updateLife));
+document.querySelectorAll("#rel input, #rel select").forEach((e) => e.addEventListener("input", updateRel));
+updateSampling(); updateLife(); updateRel();
+</script>
+</body>
+</html>
